@@ -110,7 +110,8 @@ func TestForDiskSetupAWSPlatformSetupServiceContent(t *testing.T) {
 		return
 	}
 
-	assert.Contains(t, setupUnit, "After=systemd-udev-settle.service ostree-remount.service")
+	assert.Contains(t, setupUnit, "After=ostree-remount.service")
+	assert.NotContains(t, setupUnit, "systemd-udev-settle.service", "the setup script waits for its device itself")
 	assert.Contains(t, setupUnit, "ExecStart=/usr/local/bin/aws-nvme-disk-setup.sh sdb etcd etcd")
 	assert.Contains(t, setupUnit, "Type=oneshot")
 	assert.Contains(t, setupUnit, "RemainAfterExit=yes")

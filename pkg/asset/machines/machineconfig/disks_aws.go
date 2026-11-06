@@ -20,7 +20,7 @@ const awsNVMeSetupScriptPath = "machineconfig/aws-nvme-disk-setup.sh"
 const awsSetupServiceTemplate = `[Unit]
 Description=Setup AWS NVMe disk for {{.Label}}
 DefaultDependencies=no
-After=systemd-udev-settle.service ostree-remount.service
+After=ostree-remount.service
 Before={{.BeforeUnit}}
 
 [Service]
@@ -42,8 +42,10 @@ type awsSetupParams struct {
 // addAWSNVMeDiskSetup adds the NVMe device discovery script and a systemd
 // oneshot service to the ignition config. This replaces ignition storage.disks
 // because /dev/sd* paths are not available during the initramfs stage on Nitro
-// instances — the script runs after udev settles and uses "nvme amzn id-ctrl"
-// to find the correct NVMe device by its block device mapping name.
+// instances — the script waits for the NVMe device whose block device mapping
+// name matches, found with "nvme amzn id-ctrl". The service runs on every boot,
+// so the script never wipes a disk: it only sets up a blank disk, leaves a disk
+// it already set up alone, and fails without touching anything else.
 func addAWSNVMeDiskSetup(ignConfig *igntypes.Config, device, label, path string, diskType types.DiskType) error {
 	scriptFile, err := data.Assets.Open(awsNVMeSetupScriptPath)
 	if err != nil {
